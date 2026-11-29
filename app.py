@@ -8,6 +8,7 @@ import io
 import json
 import os
 import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -90,7 +91,7 @@ def config():
         value=json.loads((ROOT/'config.json').read_text(encoding='utf-8'))
         if not isinstance(value,dict): value={}
     except (OSError,ValueError):value={}
-    return {'twin_url':value.get('twin_url') or '/twin/', 'central_url':value.get('central_url') or '', 'site_name':'EcoWave'}
+    return {'twin_url':value.get('twin_url') or '/twin/', 'central_url':'/central/', 'site_name':'EcoWave'}
 
 
 @app.get('/health')
@@ -186,7 +187,7 @@ def public_assets(filename):
 @app.get('/<path:filename>')
 def static_files(filename):
     file=(ROOT/filename).resolve()
-    if ROOT not in file.parents or not file.is_file() or file.suffix.lower() not in ALLOWED or any(part.startswith('.') for part in file.relative_to(ROOT).parts):
+    if ROOT not in file.parents or not file.is_file() or file.suffix.lower() not in ALLOWED or file.name in {'central.html', 'central_login.html'} or any(part.startswith('.') for part in file.relative_to(ROOT).parts):
         abort(404)
     # Do not publicly expose JSON credentials or private configuration files.
     if file.suffix.lower()=='.json' and not filename.startswith('twin/'):
@@ -195,5 +196,175 @@ def static_files(filename):
 
 @app.get('/twin/')
 def twin_page():return send_from_directory(ROOT/'twin','index.html')
+
+
+
+# =============================================================
+# EcoWave Central Manager Web — supervisory cloud mirror.
+# The actual PySide6 program and local gateway remain unchanged.
+# =============================================================
+CENTRAL_DEVICES = ('RASTREADOR_01', 'RASTREADOR_02', 'RUIDO_01', 'CENTRAL_01')
+CENTRAL_PRIORITIES = ('Baixa', 'Média', 'Alta', 'Crítica')
+CENTRAL_TARGETS = CENTRAL_DEVICES + ('GATEWAY', 'MQTT', 'SUPABASE')
+
+
+def central_allowed():
+    return bool(os.getenv('CENTRAL_PASSWORD')) and session.get('central') is True
+
+
+def central_guard(write=False):
+    if not central_allowed():
+        abort(401)
+    if write and (not hmac.compare_digest(request.headers.get('X-CSRF-Token', ''), str(session.get('central_csrf', '')))):
+        abort(403, description='Token de sessão inválido')
+
+
+def central_rest(method='GET', item_id=None, data=None, params=None):
+    if not cloud_ready():
+        raise RuntimeError('Supabase não configurado')
+    key = os.environ['SUPABASE_KEY']
+    base = os.environ['SUPABASE_URL'].rstrip('/')
+    if not base.startswith('https://') or not base.endswith('.supabase.co'):
+        raise RuntimeError('URL inválida para Supabase')
+    url = base + '/rest/v1/central_ocorrencias'
+    query = dict(params or {})
+    if item_id is not None:
+        query['id'] = 'eq.' + str(int(item_id))
+    if query:
+        url += '?' + urlencode(query)
+    payload = json.dumps(data, ensure_ascii=False).encode('utf-8') if data is not None else None
+    headers = {'apikey': key, 'Authorization': 'Bearer '+key, 'Accept':'application/json', 'Content-Type':'application/json', 'Prefer':'return=representation'}
+    req = Request(url, method=method, data=payload, headers=headers)
+    with urlopen(req, timeout=12) as r:
+        result=json.load(r)
+    return result if isinstance(result,list) else []
+
+
+@app.get('/central/login')
+def central_login_page():
+    if central_allowed(): return redirect('/central/')
+    return send_from_directory(ROOT, 'central_login.html')
+
+
+@app.post('/api/central/login')
+def central_login():
+    expected = os.getenv('CENTRAL_PASSWORD', '')
+    supplied = (request.get_json(silent=True) or {}).get('password', '')
+    if not expected or not isinstance(supplied, str) or not hmac.compare_digest(supplied, expected):
+        return jsonify(error='Credenciais inválidas'), 401
+    session.clear()
+    session['central'] = True
+    session['central_csrf'] = secrets.token_urlsafe(32)
+    session.permanent = True
+    return jsonify(ok=True)
+
+
+@app.post('/api/central/logout')
+def central_logout():
+    central_guard(write=True)
+    session.clear()
+    return jsonify(ok=True)
+
+
+@app.get('/central/')
+def central_page():
+    if not central_allowed(): return redirect('/central/login')
+    return send_from_directory(ROOT, 'central.html')
+
+
+@app.get('/api/central/session')
+def central_session():
+    central_guard()
+    return jsonify(csrf=session['central_csrf'])
+
+
+@app.get('/api/central/overview')
+def central_overview():
+    central_guard()
+    try:
+        # Cloud samples — not a direct reflection of local SQLite/MQTT or physical connections.
+        events = event_rows('all', 3000)
+        noise = noise_rows('all', 3000)
+        occur = central_rest(params={'select':'id,criado_em,dispositivo,prioridade,titulo,descricao,status,fechado_em', 'order':'id.desc', 'limit':'300'})
+    except (HTTPError, URLError, RuntimeError, ValueError, OSError) as exc:
+        app.logger.warning('Central cloud error: %s', type(exc).__name__)
+        return jsonify(error='Falha ao consultar dados da nuvem. Confira Supabase e tabela central_ocorrencias.'), 503
+    now=datetime.now(timezone.utc)
+    recent=[]
+    for dev in CENTRAL_DEVICES:
+        arr=[x.get('recebido_em') for x in (noise if dev == 'RUIDO_01' else events) if x.get('dispositivo_id') == dev and x.get('recebido_em')]
+        latest=max(arr) if arr else None
+        age=None
+        if latest:
+            try:
+                dt=datetime.fromisoformat(latest.replace('Z','+00:00'))
+                age=max(0, round((now-dt).total_seconds()))
+            except (TypeError,ValueError): pass
+        recent.append({'id':dev, 'ultimo_recebimento': latest, 'idade_segundos':age, 'registros_na_amostra':len(arr), 'estado':'recente' if age is not None and age <= 45 else ('historico' if latest else 'sem_dados')})
+    alerts=[]
+    for dev in recent:
+        if dev['idade_segundos'] is not None and dev['idade_segundos'] > 45:
+            alerts.append({'prioridade':'Atenção', 'titulo':'Sem dados recentes: '+dev['id'], 'detalhes':'Último registro na nuvem há '+str(dev['idade_segundos'])+' s. Não comprova desconexão física.'})
+    return jsonify(
+        fonte='supabase', capturado_em=now.isoformat(), amostra_limitada_a=3000,
+        eventos_amostra=len(events), leituras_ruido_amostra=len(noise),
+        dispositivos=recent, alertas=alerts,
+        ocorrencias=occur,
+        ocorrencias_abertas=sum(x.get('status')=='Aberta' for x in occur),
+        eventos_recentes=events[:150],
+        diagnosticos_locais={'sqlite':'não disponível no Render','mqtt':'não disponível no Render','usb':'não disponível no Render','fila_de_sincronizacao':'não disponível no Render'}
+    )
+
+
+@app.get('/api/central/eventos.csv')
+def central_events_csv():
+    central_guard()
+    try: rows=event_rows('all',3000)
+    except (HTTPError,URLError,RuntimeError,ValueError,OSError): return jsonify(error='Não foi possível exportar'),503
+    buffer=io.StringIO()
+    columns=['id','evento_uid','dispositivo_id','gateway_id','tipo_evento','recebido_em','sequencia']
+    wr=csv.DictWriter(buffer,fieldnames=columns,extrasaction='ignore',delimiter=';');wr.writeheader();wr.writerows(rows)
+    return Response('\ufeff'+buffer.getvalue(),mimetype='text/csv',headers={'Content-Disposition':'attachment; filename="central_eventos.csv"','Cache-Control':'no-store'})
+
+
+@app.get('/api/central/ocorrencias.csv')
+def central_occurrences_csv():
+    central_guard()
+    try:
+        rows=central_rest(params={'select':'id,criado_em,dispositivo,prioridade,titulo,descricao,status,fechado_em','order':'id.desc','limit':'1000'})
+    except (HTTPError, URLError, RuntimeError, ValueError, OSError):
+        return jsonify(error='Não foi possível exportar'), 503
+    buffer=io.StringIO()
+    columns=['id','criado_em','dispositivo','prioridade','titulo','descricao','status','fechado_em']
+    wr=csv.DictWriter(buffer, fieldnames=columns, extrasaction='ignore', delimiter=';');wr.writeheader();wr.writerows(rows)
+    return Response('\ufeff'+buffer.getvalue(), mimetype='text/csv',headers={'Content-Disposition':'attachment; filename="central_ocorrencias.csv"','Cache-Control':'no-store'})
+
+
+@app.post('/api/central/ocorrencias')
+def central_add_occurrence():
+    central_guard(write=True)
+    data=request.get_json(silent=True) or {}
+    device=data.get('dispositivo'); priority=data.get('prioridade'); title=data.get('titulo'); description=data.get('descricao', '')
+    if device not in CENTRAL_TARGETS or priority not in CENTRAL_PRIORITIES or not isinstance(title,str) or not 1<=len(title.strip())<=150 or not isinstance(description,str) or len(description)>2000:
+        return jsonify(error='Dados inválidos'), 400
+    record={'dispositivo':device, 'prioridade':priority, 'titulo':title.strip(), 'descricao':description.strip(), 'status':'Aberta'}
+    try:
+        saved=central_rest(method='POST',data=record)
+    except (HTTPError, URLError, RuntimeError, ValueError, OSError) as exc:
+        app.logger.warning('Central create failed: %s',type(exc).__name__)
+        return jsonify(error='Falha ao salvar ocorrência no Supabase'), 503
+    return jsonify(ok=True, item=saved[0] if saved else None), 201
+
+
+@app.post('/api/central/ocorrencias/<int:item_id>/encerrar')
+def central_close_occurrence(item_id):
+    central_guard(write=True)
+    try:
+        saved=central_rest(method='PATCH',item_id=item_id,params={'status':'eq.Aberta'},data={'status':'Encerrada', 'fechado_em':datetime.now(timezone.utc).isoformat()})
+    except (HTTPError, URLError, RuntimeError, ValueError, OSError) as exc:
+        app.logger.warning('Central close failed: %s',type(exc).__name__)
+        return jsonify(error='Falha ao encerrar ocorrência'), 503
+    if not saved: return jsonify(error='Ocorrência não encontrada ou já encerrada'),404
+    return jsonify(ok=True)
 
 if __name__=='__main__':app.run(host='127.0.0.1',port=8765,debug=False)
