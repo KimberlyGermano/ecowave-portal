@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EcoWave | Digital Twin — Oficina Industrial</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">◈</span>
+        <div>
+          <strong>EcoWave</strong>
+          <small>DIGITAL TWIN · DI</small>
+        </div>
+      </div>
+      <div class="topmeta"><a class="back-portal" href="/" title="Voltar ao site comercial EcoWave">← Site EcoWave</a><a class="back-portal" href="/dashboard.html" title="Abrir dashboard EcoWave">Dashboard</a><span class="dot"></span> Modelo 3D Inspirado no Laboratório de Design Industrial do Senac Santo Amaro  </div>
+    </header>
+
+    <main>
+      <aside class="sidebar">
+        <section>
+          <div class="eyebrow">VISUALIZAÇÃO</div>
+          <h1>Planta 3D do laboratório</h1>
+          <p>Reconstrução tridimensional aproximada, com foco em proporção, circulação, máquinas e leitura espacial do laboratório industrial.</p>
+        </section>
+
+        <section>
+          <div class="section-title">Câmera</div>
+          <div class="buttons">
+            <button id="iso" class="active">Isométrica</button>
+            <button id="top">Planta</button>
+            <button id="front">Corredor</button>
+          </div>
+          <label class="toggle"><input id="walls" type="checkbox" checked /> Paredes e janelas</label>
+          <label class="toggle"><input id="roof" type="checkbox" /> Dutos e estrutura superior</label>
+          <label class="toggle"><input id="labels" type="checkbox" checked /> Rótulos dos equipamentos</label><label class="toggle"><input id="heat" type="checkbox" /> Camada acústica ilustrativa</label>
+        </section>
+
+        <section>
+          <div class="section-title">Setores</div>
+          <div class="legend">
+            <span><i style="background:#2d86b8"></i> Marcenaria</span>
+            <span><i style="background:#65886b"></i> Conformação / acabamento</span>
+            <span><i style="background:#c88737"></i> Usinagem / metalurgia</span>
+            <span><i style="background:#a568a7"></i> Plásticos / ensaios</span>
+            <span><i style="background:#7f8f9d"></i> Apoio / infraestrutura</span>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-title">Equipamentos <span id="equipment-count"></span></div>
+          <select id="sector-filter" aria-label="Filtrar setor"><option>Todos</option><option>Marcenaria</option><option>Conformação</option><option>Acabamento</option><option>Metalurgia</option><option>Plásticos</option><option>Ensaios</option><option>Infraestrutura</option></select><div id="equipment-list" class="equipment-list"></div>
+        </section>
+
+        <section class="note">
+          <strong>Observação</strong>
+          <p>Ruído, exposição máxima e EPI foram mantidos como valores didáticos aproximados. Valores ilustrativos, não medições. A visualização não substitui avaliação conforme NR-15 ou NHO-01.</p>
+        </section>
+      </aside>
+
+<!-- Botão para recolher/expandir a barra lateral -->
+<button
+  id="toggle-sidebar"
+  class="toggle-sidebar"
+  type="button"
+  aria-label="Recolher barra lateral"
+  aria-expanded="true"
+  title="Recolher barra lateral"
+>
+  <span id="sidebar-arrow">❮</span>
+</button>
+
+      <div class="viewport">
+        <div id="scene"></div>
+        <div id="loading">Preparando modelo 3D…</div>
+        <div class="viewport-hint">Arraste para girar · Role para zoom · Botão direito para deslocar · Clique nas máquinas</div>
+
+        <div id="selection" class="selection hidden">
+          <button id="close-selection" aria-label="Fechar">×</button>
+          <div class="eyebrow">EQUIPAMENTO</div>
+          <h2 id="selection-name"></h2>
+          <p id="selection-description"></p>
+          <div id="selection-dimensions" class="metric"></div>
+          <div id="selection-noise" class="metric"></div>
+          <div id="selection-exposure" class="metric"></div>
+          <div id="selection-ppe" class="metric"></div>
+          <small>Valores estimados para uso acadêmico e visualização.</small>
+        </div>
+
+        <div class="compass">N <span>↑</span><small>orientação ilustrativa</small></div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
