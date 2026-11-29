@@ -1,0 +1,12 @@
+ECOWAVE — DIGITAL TWIN THREE.JS / RENDER
+
+1. Os arquivos preparados ficam em twin/index.html, twin/main.js, twin/style.css e twin/data/.
+2. Mantenha o index.html da RAIZ: ele e o site comercial.
+3. Para o GitHub, envie a pasta twin inteira preservando sua estrutura.
+4. Nao e preciso instalar Node nem Vite: o Three.js e importado por CDN no importmap.
+5. O jsDelivr precisa estar acessivel no navegador; WebGL deve estar habilitado.
+6. Depois do deploy, acesse https://ecowave-portal.onrender.com/twin/
+7. O dashboard e acessivel por /dashboard.html e o site comercial por /.
+8. Se o navegador apresentar tela branca, teste separadamente /twin/main.js e /twin/style.css e abra o console F12.
+9. A pasta references/ do original contem fotografias documentais, mas nao e carregada pela cena 3D. Foi omitida para reduzir o tamanho do deploy.
+10. As informacoes de ruido mostradas no twin sao ilustrativas, NAO medições ao vivo do Supabase.

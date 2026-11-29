@@ -367,4 +367,7 @@ def central_close_occurrence(item_id):
     if not saved: return jsonify(error='Ocorrência não encontrada ou já encerrada'),404
     return jsonify(ok=True)
 
+from controle_api import register_control_routes
+register_control_routes(app)
+
 if __name__=='__main__':app.run(host='127.0.0.1',port=8765,debug=False)

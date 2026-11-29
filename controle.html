@@ -1,0 +1,7 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Controle de fluxo · EcoWave</title><link rel="stylesheet" href="/assets/controle.css"/></head><body>
+<header><div class="brand"><div class="mark">◉</div><div><b>ECOWAVE</b><small>CONTROLE OPERACIONAL</small></div></div><a href="/dashboard.html">Dashboard ↗</a></header>
+<main><div class="heading"><div class="eyebrow">OPERAÇÃO REMOTA · ACESSO AUTENTICADO</div><h1>Controle de fluxo<span>.</span></h1><p>Inicie ou pause a <strong>entrada de novos dados</strong> no gateway local. Os equipamentos permanecem ligados. A confirmação vem do gateway, não do botão.</p></div>
+<div id="alert" role="status" aria-live="polite"></div><div id="devices" class="grid"></div>
+<section class="note"><h2>Como funciona</h2><p>O comando é salvo no Supabase. O gateway em seu notebook consulta as alterações, aplica a pausa à <strong>coleta de novos registros</strong> e confirma. Dados já armazenados podem continuar sendo sincronizados normalmente.</p><p>Sem internet ou gateway funcionando, o comando permanece <b>pendente</b>. Isso não indica defeito físico.</p></section>
+<section class="note muted"><h2>RASTREADOR_02 — indisponível</h2><p>Desabilitado por segurança devido ao incidente elétrico. Não enviar comandos nem energizar antes da inspeção.</p></section>
+<footer><span>EcoWave · Indústria 4.0</span><span>Atualização a cada 5 segundos</span></footer></main><script src="/assets/controle.js" defer></script></body></html>
