@@ -172,6 +172,17 @@ def dashboard():
     if not authenticated():return redirect('/login')
     return send_from_directory(ROOT,'dashboard.html')
 
+@app.get('/assets/<path:filename>')
+def public_assets(filename):
+    # Explicit route for CSS and JavaScript on Render/Gunicorn.
+    assets_root = (ROOT / 'assets').resolve()
+    file = (assets_root / filename).resolve()
+    if assets_root not in file.parents or not file.is_file() or file.suffix.lower() not in {'.css', '.js', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.woff2', '.ico'}:
+        abort(404)
+    response = send_from_directory(assets_root, filename)
+    response.headers['Cache-Control'] = 'public, max-age=300'
+    return response
+
 @app.get('/<path:filename>')
 def static_files(filename):
     file=(ROOT/filename).resolve()

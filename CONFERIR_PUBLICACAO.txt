@@ -1,0 +1,12 @@
+ECOWAVE - CORRECAO DE ESTILOS NO RENDER
+
+1. Suba TODOS os arquivos desta pasta para a RAIZ do repositório GitHub (ao lado de app.py).
+2. CONFIRME que o GitHub mostra assets/style.css, assets/site.js, assets/dashboard.js. Não basta enviar só arquivos HTML.
+3. Aguarde deploy Automatico no Render ou use Manual Deploy > Deploy latest commit.
+4. Teste diretamente: https://ecowave-portal.onrender.com/assets/style.css?v=2
+   Esperado: MUITAS linhas de codigo CSS (inicia com seletores e propriedades), NÃO pagina de erro.
+5. Teste https://ecowave-portal.onrender.com/assets/site.js?v=2
+6. Abra o site com Ctrl+Shift+R (atualizacao sem cache).
+7. Se der 404 em /assets/style.css, arquivos assets nao estão no deploy correto; revise raiz do GitHub e Render Root Directory.
+
+Não altere as variaveis secretas configuradas no Render.
