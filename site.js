@@ -1,0 +1,2 @@
+const observer = new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('shown');observer.unobserve(e.target);}}),{threshold:.1});document.querySelectorAll('.reveal').forEach(e=>observer.observe(e));
+fetch('/api/config').then(r=>r.json()).then(c=>{document.querySelectorAll('[data-link="twin"]').forEach(a=>a.href=c.twin_url||'/twin/');document.querySelectorAll('[data-link="central"]').forEach(a=>{if(c.central_url){a.href=c.central_url;a.target='_blank';a.rel='noopener noreferrer';}})}).catch(()=>{});
