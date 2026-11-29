@@ -1,0 +1,5 @@
+{
+  "method": "2d axis-aligned bounding boxes; ignores rotations and architecture",
+  "equipment_intersections": [],
+  "note": "Collisions are geometric candidates requiring visual confirmation; this does not certify clearances or safety."
+}
