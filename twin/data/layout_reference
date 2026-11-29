@@ -1,0 +1,479 @@
+{
+  "coordinate_system": "metres illustrative, X transverse, Z longitudinal",
+  "dimensions_estimated_m": {
+    "width": 32,
+    "length": 70,
+    "height": 7.2
+  },
+  "mezzanine_note": "left side opposite version 2",
+  "equipment": [
+    {
+      "id": "vertical-saw",
+      "name": "Serra seccionadora vertical",
+      "sector": "Marcenaria",
+      "position": {
+        "x": -12.4,
+        "y": 0,
+        "z": 25.0
+      },
+      "dimensions_m": {
+        "width": 5.4,
+        "depth": 1.1,
+        "height": 3.6
+      },
+      "type": "verticalSaw",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "table-saw",
+      "name": "Serra de bancada",
+      "sector": "Marcenaria",
+      "position": {
+        "x": -10.7,
+        "y": 0,
+        "z": 18.8
+      },
+      "dimensions_m": {
+        "width": 2.4,
+        "depth": 1.45,
+        "height": 1.45
+      },
+      "type": "miterSaw",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "long-sander",
+      "name": "Lixadeira longitudinal",
+      "sector": "Marcenaria",
+      "position": {
+        "x": -12.2,
+        "y": 0,
+        "z": 11.8
+      },
+      "dimensions_m": {
+        "width": 5.8,
+        "depth": 1.45,
+        "height": 1.4
+      },
+      "type": "sander",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "manual-press",
+      "name": "Prensa verde",
+      "sector": "Marcenaria",
+      "position": {
+        "x": -12.5,
+        "y": 0,
+        "z": 5.8
+      },
+      "dimensions_m": {
+        "width": 4.8,
+        "depth": 2.4,
+        "height": 3.0
+      },
+      "type": "press",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "calandra",
+      "name": "Calandra AGA",
+      "sector": "Conformação",
+      "position": {
+        "x": -12.0,
+        "y": 0,
+        "z": -0.2
+      },
+      "dimensions_m": {
+        "width": 3.4,
+        "depth": 1.95,
+        "height": 1.65
+      },
+      "type": "rollers",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "dobradeira",
+      "name": "Dobradeira de chapas",
+      "sector": "Conformação",
+      "position": {
+        "x": -11.4,
+        "y": 0,
+        "z": -5.7
+      },
+      "dimensions_m": {
+        "width": 4.0,
+        "depth": 2.0,
+        "height": 1.9
+      },
+      "type": "brake",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "guilhotina",
+      "name": "Guilhotina IMAG",
+      "sector": "Conformação",
+      "position": {
+        "x": -12.0,
+        "y": 0,
+        "z": -11.4
+      },
+      "dimensions_m": {
+        "width": 4.3,
+        "depth": 2.0,
+        "height": 1.8
+      },
+      "type": "shear",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "esmeril",
+      "name": "Esmeril",
+      "sector": "Acabamento",
+      "position": {
+        "x": -12.0,
+        "y": 0,
+        "z": -17.1
+      },
+      "dimensions_m": {
+        "width": 1.4,
+        "depth": 1.0,
+        "height": 1.55
+      },
+      "type": "drill",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "router-cnc",
+      "name": "Router CNC",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 3.4,
+        "y": 0,
+        "z": 22.2
+      },
+      "dimensions_m": {
+        "width": 3.8,
+        "depth": 2.9,
+        "height": 2.35
+      },
+      "type": "router",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "showcase",
+      "name": "Armário expositor",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 7.0,
+        "y": 0,
+        "z": 24.1
+      },
+      "dimensions_m": {
+        "width": 2.4,
+        "depth": 0.95,
+        "height": 2.65
+      },
+      "type": "cabinet",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "destopadeira",
+      "name": "Serra destopadeira",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 4.6,
+        "y": 0,
+        "z": 14.5
+      },
+      "dimensions_m": {
+        "width": 1.9,
+        "depth": 1.1,
+        "height": 1.55
+      },
+      "type": "miterSaw",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "bandsaw-blue",
+      "name": "Serra de fita azul",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 5.1,
+        "y": 0,
+        "z": 2.4
+      },
+      "dimensions_m": {
+        "width": 1.45,
+        "depth": 1.25,
+        "height": 2.45
+      },
+      "type": "bandsaw",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "bandsaw-green",
+      "name": "Serra de fita verde",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 8.7,
+        "y": 0,
+        "z": 2.2
+      },
+      "dimensions_m": {
+        "width": 1.45,
+        "depth": 1.25,
+        "height": 2.4
+      },
+      "type": "bandsaw",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "tupia",
+      "name": "Tupia moldureira",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 5.8,
+        "y": 0,
+        "z": -2.5
+      },
+      "dimensions_m": {
+        "width": 2.0,
+        "depth": 1.45,
+        "height": 1.3
+      },
+      "type": "workbench",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "plaina",
+      "name": "Plaina / desengrossadeira",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 8.8,
+        "y": 0,
+        "z": -6.2
+      },
+      "dimensions_m": {
+        "width": 2.6,
+        "depth": 1.6,
+        "height": 1.75
+      },
+      "type": "shear",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "wood-lathe",
+      "name": "Torno de madeira",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 4.2,
+        "y": 0,
+        "z": -8.9
+      },
+      "dimensions_m": {
+        "width": 2.45,
+        "depth": 1.05,
+        "height": 1.6
+      },
+      "type": "lathe",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "pillar-drill",
+      "name": "Furadeira de coluna",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 7.9,
+        "y": 0,
+        "z": -11.0
+      },
+      "dimensions_m": {
+        "width": 1.3,
+        "depth": 1.2,
+        "height": 2.05
+      },
+      "type": "drill",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "tool-cabinets",
+      "name": "Armários de ferramentas",
+      "sector": "Marcenaria",
+      "position": {
+        "x": 15.2,
+        "y": 0,
+        "z": 8.8
+      },
+      "dimensions_m": {
+        "width": 5.8,
+        "depth": 0.9,
+        "height": 2.25
+      },
+      "type": "cabinet",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "romi",
+      "name": "Injetora ROMI P80",
+      "sector": "Plásticos",
+      "position": {
+        "x": 7.8,
+        "y": 0,
+        "z": -28.1
+      },
+      "dimensions_m": {
+        "width": 5.8,
+        "depth": 2.5,
+        "height": 2.6
+      },
+      "type": "injection",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "petros",
+      "name": "Centro de usinagem CNC",
+      "sector": "Metalurgia",
+      "position": {
+        "x": 7.1,
+        "y": 0,
+        "z": -21.4
+      },
+      "dimensions_m": {
+        "width": 5.8,
+        "depth": 3.2,
+        "height": 3.0
+      },
+      "type": "bigCnc",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "lathe-ms205",
+      "name": "Torno mecânico",
+      "sector": "Metalurgia",
+      "position": {
+        "x": 3.0,
+        "y": 0,
+        "z": -25.0
+      },
+      "dimensions_m": {
+        "width": 3.5,
+        "depth": 1.6,
+        "height": 1.85
+      },
+      "type": "lathe",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "forming",
+      "name": "Equipamento de forming",
+      "sector": "Ensaios",
+      "position": {
+        "x": 3.6,
+        "y": 0,
+        "z": -32.0
+      },
+      "dimensions_m": {
+        "width": 4.4,
+        "depth": 3.0,
+        "height": 3.0
+      },
+      "type": "forming",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "blast",
+      "name": "Jateadora",
+      "sector": "Ensaios",
+      "position": {
+        "x": 12.0,
+        "y": 0,
+        "z": -28.0
+      },
+      "dimensions_m": {
+        "width": 2.4,
+        "depth": 1.9,
+        "height": 2.05
+      },
+      "type": "blast",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "ensaios-bench",
+      "name": "Bancada de ensaios",
+      "sector": "Ensaios",
+      "position": {
+        "x": 6.4,
+        "y": 0,
+        "z": -15.9
+      },
+      "dimensions_m": {
+        "width": 4.8,
+        "depth": 1.1,
+        "height": 0.92
+      },
+      "type": "workbench",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "support-cab",
+      "name": "Armário de apoio",
+      "sector": "Infraestrutura",
+      "position": {
+        "x": 14.5,
+        "y": 0,
+        "z": -22.1
+      },
+      "dimensions_m": {
+        "width": 2.8,
+        "depth": 0.9,
+        "height": 2.15
+      },
+      "type": "cabinet",
+      "source": "photographic approximate",
+      "calibrated": false
+    },
+    {
+      "id": "office",
+      "name": "Posto de apoio interno",
+      "sector": "Infraestrutura",
+      "position": {
+        "x": -12.4,
+        "y": 0,
+        "z": -15.2
+      },
+      "dimensions_m": {
+        "width": 1.8,
+        "depth": 0.8,
+        "height": 0.8
+      },
+      "type": "officeDesk",
+      "source": "photographic approximate",
+      "calibrated": false
+    }
+  ]
+}
