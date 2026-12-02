@@ -18,11 +18,19 @@ DEVICES = ('CENTRAL_01','RUIDO_01','RASTREADOR_01','RASTREADOR_02')
 
 
 def _rest(method='GET', filters=None, payload=None):
-    base = os.environ.get('SUPABASE_URL','').rstrip('/')
-    # Chave exclusiva do backend de controle; nao altera as credenciais do dashboard.
-    key = os.environ.get('SUPABASE_CONTROLE_KEY','')
-    if not base.startswith('https://') or not base.endswith('.supabase.co') or not key:
-        raise RuntimeError('Supabase nao configurado')
+    raw_base = os.environ.get('SUPABASE_URL', '').strip().rstrip('/')
+    key = os.environ.get('SUPABASE_CONTROLE_KEY', '').strip()
+    # Aceita URLs com /rest/v1 ao final, mas impede envios para domínios externos.
+    parsed_base = urlparse(raw_base)
+    host = (parsed_base.hostname or '').lower()
+    if not raw_base:
+        raise RuntimeError('SUPABASE_URL_ausente')
+    if parsed_base.scheme != 'https' or not (host.endswith('.supabase.co') or host.endswith('.supabase.in')) or parsed_base.username or parsed_base.password or parsed_base.port not in (None, 443):
+        raise RuntimeError('SUPABASE_URL_formato_invalido')
+    if not key:
+        raise RuntimeError('SUPABASE_CONTROLE_KEY_ausente')
+    base = parsed_base.scheme + '://' + parsed_base.netloc
+
     url=base+'/rest/v1/controle_remoto?'+urlencode({'select':'*', **(filters or {})})
     headers={'apikey':key,'Accept':'application/json'}
     # Chaves novas sb_secret_* nao sao JWTs e nao podem ir no Bearer.
@@ -62,9 +70,13 @@ def register_control_routes(app):
         except HTTPError as exc:
             app.logger.warning('Controle remoto: Supabase HTTP %s na consulta de status', exc.code)
             return jsonify(error='Consulta ao Supabase falhou (HTTP %s). Confira a chave exclusiva do controle e a tabela.' % exc.code),503
-        except (URLError,OSError,ValueError,RuntimeError) as exc:
-            app.logger.warning('Controle remoto: erro de consulta: %s', type(exc).__name__)
-            return jsonify(error='Nao foi possivel consultar o controle remoto. Confira SUPABASE_CONTROLE_KEY no Render.'),503
+        except RuntimeError as exc:
+            # Mensagens pré-definidas, sem dados de autenticação.
+            app.logger.warning('Controle remoto: configuracao: %s', str(exc))
+            return jsonify(error='Configuracao do controle: ' + str(exc)), 503
+        except (URLError,OSError,ValueError) as exc:
+            app.logger.warning('Controle remoto: falha de rede/processamento: %s', type(exc).__name__)
+            return jsonify(error='Falha de rede ao consultar o Supabase'), 503
 
     @app.post('/api/controle/comando')
     def controle_comando():
