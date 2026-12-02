@@ -19,11 +19,16 @@ DEVICES = ('CENTRAL_01','RUIDO_01','RASTREADOR_01','RASTREADOR_02')
 
 def _rest(method='GET', filters=None, payload=None):
     base = os.environ.get('SUPABASE_URL','').rstrip('/')
-    key = os.environ.get('SUPABASE_KEY','')
+    # Chave exclusiva do backend de controle; nao altera as credenciais do dashboard.
+    key = os.environ.get('SUPABASE_CONTROLE_KEY','')
     if not base.startswith('https://') or not base.endswith('.supabase.co') or not key:
         raise RuntimeError('Supabase nao configurado')
     url=base+'/rest/v1/controle_remoto?'+urlencode({'select':'*', **(filters or {})})
-    headers={'apikey':key,'Authorization':'Bearer '+key,'Accept':'application/json'}
+    headers={'apikey':key,'Accept':'application/json'}
+    # Chaves novas sb_secret_* nao sao JWTs e nao podem ir no Bearer.
+    # Compatibilidade com chaves legadas do tipo service_role (JWT).
+    if not key.startswith(('sb_secret_', 'sb_publishable_')):
+        headers['Authorization']='Bearer '+key
     data = None
     if payload is not None:
         data=json.dumps(payload).encode('utf-8')
@@ -54,8 +59,12 @@ def register_control_routes(app):
         try:
             data=_rest(filters={'dispositivo_id':'in.(CENTRAL_01,RUIDO_01,RASTREADOR_01,RASTREADOR_02)'})
             return jsonify(items=data, csrf=session.setdefault('controle_csrf',secrets.token_urlsafe(32)))
-        except (HTTPError,URLError,OSError,ValueError,RuntimeError):
-            return jsonify(error='Nao foi possivel consultar o controle remoto no Supabase'),503
+        except HTTPError as exc:
+            app.logger.warning('Controle remoto: Supabase HTTP %s na consulta de status', exc.code)
+            return jsonify(error='Consulta ao Supabase falhou (HTTP %s). Confira a chave exclusiva do controle e a tabela.' % exc.code),503
+        except (URLError,OSError,ValueError,RuntimeError) as exc:
+            app.logger.warning('Controle remoto: erro de consulta: %s', type(exc).__name__)
+            return jsonify(error='Nao foi possivel consultar o controle remoto. Confira SUPABASE_CONTROLE_KEY no Render.'),503
 
     @app.post('/api/controle/comando')
     def controle_comando():
@@ -87,5 +96,9 @@ def register_control_routes(app):
             if not updated:
                 return jsonify(error='Comando concorrente. Atualize e tente novamente.'),409
             return jsonify(ok=True, item=updated[0], message='Comando enviado, aguardando confirmacao do gateway')
-        except (HTTPError,URLError,OSError,ValueError,RuntimeError,KeyError,TypeError):
-            return jsonify(error='Falha de comunicacao com o banco. Nenhum sucesso confirmado.'),503
+        except HTTPError as exc:
+            app.logger.warning('Controle remoto: Supabase HTTP %s ao enviar comando',exc.code)
+            return jsonify(error='Supabase recusou o comando (HTTP %s). Nenhum sucesso confirmado.' % exc.code),503
+        except (URLError,OSError,ValueError,RuntimeError,KeyError,TypeError) as exc:
+            app.logger.warning('Controle remoto: falha de comando: %s',type(exc).__name__)
+            return jsonify(error='Falha na comunicacao com o banco. Nenhum sucesso confirmado.'),503
