@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlparse
 from flask import abort, jsonify, redirect, request, send_from_directory, session
 
-DEVICES = ('RUIDO_01','RASTREADOR_01')
+DEVICES = ('CENTRAL_01','RUIDO_01','RASTREADOR_01','RASTREADOR_02')
 
 
 def _rest(method='GET', filters=None, payload=None):
@@ -52,7 +52,7 @@ def register_control_routes(app):
     def controle_status():
         guard()
         try:
-            data=_rest(filters={'dispositivo_id':'in.(RUIDO_01,RASTREADOR_01)'})
+            data=_rest(filters={'dispositivo_id':'in.(CENTRAL_01,RUIDO_01,RASTREADOR_01,RASTREADOR_02)'})
             return jsonify(items=data, csrf=session.setdefault('controle_csrf',secrets.token_urlsafe(32)))
         except (HTTPError,URLError,OSError,ValueError,RuntimeError):
             return jsonify(error='Nao foi possivel consultar o controle remoto no Supabase'),503
