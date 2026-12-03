@@ -42,20 +42,27 @@ def cloud_ready():
 
 
 def cloud_fetch(table, select, filters=None, limit=1000, order='recebido_em.desc'):
-    """Server-side PostgREST read; secrets never passed to the browser."""
-    if not cloud_ready():
-        return []
-    base = os.environ['SUPABASE_URL'].rstrip('/')
-    if not base.startswith('https://') or not base.endswith('.supabase.co'):
-        raise RuntimeError('SUPABASE_URL precisa ser o endereco HTTPS do projeto Supabase')
-    params={'select':select,'order':order,'limit':min(limit,3000)}
+    """Leitura de dados pelo servidor usando chave exclusiva e segura do Supabase."""
+    from urllib.parse import urlparse
+    raw_base = os.environ.get('SUPABASE_URL', '').strip().rstrip('/')
+    key = (os.environ.get('SUPABASE_CONTROLE_KEY') or os.environ.get('SUPABASE_KEY') or '').strip()
+    if not raw_base or not key:
+        raise RuntimeError('Configuracao do Supabase ausente')
+    parsed = urlparse(raw_base)
+    host = (parsed.hostname or '').lower()
+    if parsed.scheme != 'https' or not (host.endswith('.supabase.co') or host.endswith('.supabase.in')) or parsed.username or parsed.password or parsed.port not in (None, 443):
+        raise RuntimeError('SUPABASE_URL invalida')
+    base = parsed.scheme + '://' + parsed.netloc
+    params = {'select': select, 'order': order, 'limit': min(limit, 3000)}
     params.update(filters or {})
-    key=os.environ['SUPABASE_KEY']
-    req=Request(base+'/rest/v1/'+table+'?'+urlencode(params),headers={
-        'apikey':key,'Authorization':'Bearer '+key,'Accept':'application/json'})
-    with urlopen(req,timeout=10) as resp:
-        payload=json.load(resp)
-    return payload if isinstance(payload,list) else []
+    headers = {'apikey': key, 'Accept': 'application/json'}
+    # Chaves novas (sb_secret_...) nao sao JWT e nao devem ir no Bearer.
+    if not key.startswith(('sb_secret_', 'sb_publishable_')):
+        headers['Authorization'] = 'Bearer ' + key
+    req = Request(base + '/rest/v1/' + table + '?' + urlencode(params), headers=headers)
+    with urlopen(req, timeout=10) as resp:
+        payload = json.load(resp)
+    return payload if isinstance(payload, list) else []
 
 
 def period_filter(period):
