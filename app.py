@@ -227,12 +227,16 @@ def central_guard(write=False):
 
 
 def central_rest(method='GET', item_id=None, data=None, params=None):
-    if not cloud_ready():
-        raise RuntimeError('Supabase não configurado')
-    key = os.environ['SUPABASE_KEY']
-    base = os.environ['SUPABASE_URL'].rstrip('/')
-    if not base.startswith('https://') or not base.endswith('.supabase.co'):
-        raise RuntimeError('URL inválida para Supabase')
+    # Usa a mesma chave privilegiada que ja atende o controle remoto.
+    # Chaves modernas sb_secret_ nao devem ser enviadas como JWT Bearer.
+    from urllib.parse import urlparse
+    base_raw = os.getenv('SUPABASE_URL', '').strip().rstrip('/')
+    key = (os.getenv('SUPABASE_CONTROLE_KEY') or os.getenv('SUPABASE_KEY') or '').strip()
+    parsed = urlparse(base_raw)
+    host = (parsed.hostname or '').lower()
+    if not key or parsed.scheme != 'https' or not (host.endswith('.supabase.co') or host.endswith('.supabase.in')):
+        raise RuntimeError('Configuracao de Supabase ausente ou invalida')
+    base = parsed.scheme + '://' + parsed.netloc
     url = base + '/rest/v1/central_ocorrencias'
     query = dict(params or {})
     if item_id is not None:
@@ -240,11 +244,13 @@ def central_rest(method='GET', item_id=None, data=None, params=None):
     if query:
         url += '?' + urlencode(query)
     payload = json.dumps(data, ensure_ascii=False).encode('utf-8') if data is not None else None
-    headers = {'apikey': key, 'Authorization': 'Bearer '+key, 'Accept':'application/json', 'Content-Type':'application/json', 'Prefer':'return=representation'}
+    headers = {'apikey':key, 'Accept':'application/json', 'Content-Type':'application/json', 'Prefer':'return=representation'}
+    if not key.startswith(('sb_secret_', 'sb_publishable_')):
+        headers['Authorization'] = 'Bearer ' + key
     req = Request(url, method=method, data=payload, headers=headers)
-    with urlopen(req, timeout=12) as r:
-        result=json.load(r)
-    return result if isinstance(result,list) else []
+    with urlopen(req, timeout=12) as response:
+        result = json.load(response)
+    return result if isinstance(result, list) else []
 
 
 @app.get('/central/login')
@@ -292,10 +298,15 @@ def central_overview():
         # Cloud samples — not a direct reflection of local SQLite/MQTT or physical connections.
         events = event_rows('all', 3000)
         noise = noise_rows('all', 3000)
+    except (HTTPError, URLError, RuntimeError, ValueError, OSError) as exc:
+        app.logger.warning('Central: falha na consulta de telemetria: %s', type(exc).__name__)
+        return jsonify(error='Falha ao consultar eventos e leituras do Supabase.'), 503
+    try:
         occur = central_rest(params={'select':'id,criado_em,dispositivo,prioridade,titulo,descricao,status,fechado_em', 'order':'id.desc', 'limit':'300'})
     except (HTTPError, URLError, RuntimeError, ValueError, OSError) as exc:
-        app.logger.warning('Central cloud error: %s', type(exc).__name__)
-        return jsonify(error='Falha ao consultar dados da nuvem. Confira Supabase e tabela central_ocorrencias.'), 503
+        # Falha na secao administrativa nao deve esconder diagnosticos reais da Central.
+        app.logger.warning('Central: ocorrencias indisponiveis: %s', type(exc).__name__)
+        occur = []
     now=datetime.now(timezone.utc)
     recent=[]
     for dev in CENTRAL_DEVICES:
