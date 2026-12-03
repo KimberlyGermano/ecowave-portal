@@ -16,4 +16,34 @@ function graphSetup(id){const el=$(id),rect=el.getBoundingClientRect();const wid
 function drawLine(){const {ctx,w,h}=graphSetup('noiseChart');const data=[...state.noise].reverse().filter(r=>Number.isFinite(Number(r.nivel_db)));$('chartEmpty').style.display=data.length?'none':'flex';if(!data.length){$('chartEmpty').textContent='Sem leituras reais neste período.';return}const pad={l:42,r:13,t:15,b:36};let vals=data.map(x=>Number(x.nivel_db));let min=Math.floor(Math.min(...vals)-3),max=Math.ceil(Math.max(...vals)+3);if(max-min<8){let mid=(min+max)/2;min=Math.floor(mid-4);max=Math.ceil(mid+4)}const X=i=>pad.l+(i/(Math.max(data.length-1,1)))*(w-pad.l-pad.r);const Y=v=>h-pad.b-(v-min)/(max-min)*(h-pad.t-pad.b);ctx.font='11px DM Sans, Arial';ctx.lineWidth=1;ctx.strokeStyle='#e5eeeb';ctx.fillStyle='#90a5a0';for(let i=0;i<=4;i++){let val=min+(max-min)*i/4;let y=Y(val);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(val.toFixed(0),5,y+4)}const coords=data.map((x,i)=>[X(i),Y(Number(x.nivel_db))]);let gradient=ctx.createLinearGradient(0,pad.t,0,h-pad.b);gradient.addColorStop(0,'rgba(0,185,159,.22)');gradient.addColorStop(1,'rgba(0,185,159,.01)');ctx.beginPath();ctx.moveTo(coords[0][0],h-pad.b);coords.forEach(([x,y])=>ctx.lineTo(x,y));ctx.lineTo(coords.at(-1)[0],h-pad.b);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.beginPath();coords.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle='#00aa91';ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.stroke();const end=coords.at(-1);ctx.beginPath();ctx.arc(end[0],end[1],4,0,Math.PI*2);ctx.fillStyle='#00aa91';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#8ba19d';ctx.textAlign='left';ctx.fillText(new Date(data[0].recebido_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),pad.l,h-10);ctx.textAlign='right';ctx.fillText(new Date(data.at(-1).recebido_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),w-pad.r,h-10);ctx.textAlign='start'}
 function drawHistogram(){const {ctx,w,h}=graphSetup('histChart');const vals=state.noise.map(r=>Number(r.nivel_db)).filter(Number.isFinite);$('histEmpty').style.display=vals.length?'none':'flex';if(!vals.length){$('histEmpty').textContent='Sem dados para distribuir.';return}const low=Math.floor(Math.min(...vals)/5)*5,high=Math.max(low+10,Math.ceil(Math.max(...vals)/5)*5);const bins=Math.min(12,Math.max(2,Math.round((high-low)/5))),step=(high-low)/bins;const count=Array(bins).fill(0);for(const v of vals)count[Math.min(bins-1,Math.max(0,Math.floor((v-low)/step)))]++;const max=Math.max(...count,1);const pad={l:13,r:10,t:13,b:30};const inner=w-pad.l-pad.r,gap=Math.min(11,inner/(bins*5)),bw=(inner-gap*(bins-1))/bins;ctx.font='10px DM Sans,Arial';count.forEach((n,i)=>{const bh=(n/max)*(h-pad.t-pad.b);const x=pad.l+i*(bw+gap),y=h-pad.b-bh;ctx.fillStyle='#26b899';ctx.fillRect(x,y,bw,bh);ctx.fillStyle='#8ca49e';ctx.textAlign='center';ctx.fillText(String(Math.round(low+i*step)),x+bw/2,h-9)});ctx.textAlign='start'}
 async function getConfig(){try{state.config=await json('/api/config');document.querySelectorAll('[data-link="twin"]').forEach(a=>a.href=state.config.twin_url||'/twin/');if(state.config.central_url){$('centralLink').href=state.config.central_url;$('centralLink').target='_blank';$('centralLink').rel='noopener noreferrer';$('centralLabel').textContent='Abrir Central Manager online ↗'}}catch(e){console.warn('Configuração indisponível',e)}}
-$('refresh').addEventListener('click',load);$('period').addEventListener('change',e=>{state.period=e.target.value;load()});$('noiseSearch').addEventListener('input',renderNoiseTable);$('eventSearch').addEventListener('input',renderEventsTable);$('eventDevice').addEventListener('change',renderEventsTable);document.querySelectorAll('[data-export]').forEach(b=>b.addEventListener('click',()=>{const type=b.dataset.export;const a=document.createElement('a');a.href=`/api/export.csv?kind=${type}&period=${encodeURIComponent(state.period)}`;a.click()}));$('menuButton').addEventListener('click',()=>$('sidebar').classList.toggle('mobile-open'));document.querySelectorAll('.side-link').forEach(a=>a.addEventListener('click',()=>{$('sidebar').classList.remove('mobile-open');document.querySelectorAll('.side-link').forEach(x=>x.classList.remove('active'));a.classList.add('active')}));window.addEventListener('resize',()=>{if(state.overview){drawLine();drawHistogram()}});getConfig();load();setInterval(load,15000);
+$('refresh').addEventListener('click',load);$('period').addEventListener('change',e=>{state.period=e.target.value;load()});$('noiseSearch').addEventListener('input',renderNoiseTable);$('eventSearch').addEventListener('input',renderEventsTable);$('eventDevice').addEventListener('change',renderEventsTable);document.querySelectorAll('[data-export]').forEach(b=>b.addEventListener('click',()=>{const type=b.dataset.export;const a=document.createElement('a');a.href=`/api/export.csv?kind=${type}&period=${encodeURIComponent(state.period)}`;a.click()}));$('menuButton').addEventListener('click',()=>$('sidebar').classList.toggle('mobile-open'));document.querySelectorAll('.side-link').forEach(a=>a.addEventListener('click',()=>{$('sidebar').classList.remove('mobile-open');document.querySelectorAll('.side-link').forEach(x=>x.classList.remove('active'));a.classList.add('active')}));window.addEventListener('resize',()=>{if(state.overview){drawLine();drawHistogram()}});// Leitura leve: atualiza somente o ultimo registro a cada 2 segundos.
+// A atualizacao completa (tabelas, dispositivos e totais) continua a cada 15 s.
+let liveBusy=false;
+let lastLiveUID=null;
+async function updateLatestNoise(){
+    if (document.hidden || liveBusy || state.error || !state.overview) return;
+    liveBusy=true;
+    try {
+        const result=await json('/api/noise?period=1h&limit=1');
+        const r=(result.items||[])[0];
+        if (!r || r.nivel_db==null) return;
+        const uid=String(r.leitura_uid ?? r.id ?? r.recebido_em);
+        if (uid===lastLiveUID) return;
+        lastLiveUID=uid;
+        const old=state.noise[0];
+        const oldUID=old?String(old.leitura_uid ?? old.id ?? old.recebido_em):null;
+        if (oldUID!==uid) {
+            // Nao retroceder para uma leitura anterior a ultima apresentada.
+            if (old && new Date(r.recebido_em).getTime()<new Date(old.recebido_em).getTime()) return;
+            state.noise.unshift(r);
+            if (state.noise.length>3000) state.noise.pop();
+            $('kLatest').textContent=fmtNum(r.nivel_db)+' dB';
+            // Atualiza o grafico sem refazer as tres consultas pesadas.
+            requestAnimationFrame(drawLine);
+        }
+    } catch(e) {
+        // A consulta completa continua funcionando independentemente deste recurso.
+        console.warn('Atualizacao rapida indisponivel:',e.message);
+    } finally {liveBusy=false;}
+}
+getConfig();load();setInterval(load,15000);setInterval(updateLatestNoise,2000);
